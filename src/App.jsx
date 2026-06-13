@@ -1,15 +1,16 @@
 import React, { useState, useRef, useEffect } from "react";
-import { Plus, X, RefreshCw, Pencil, Check, ChevronRight, ChevronDown, ArrowUp } from "lucide-react";
+import { Plus, X, RefreshCw, Pencil, Check, ChevronRight, ChevronDown, ArrowUp, Trash2 } from "lucide-react";
 
-const PALETTE = ["#4DB6A4", "#E0B341", "#D08AB0", "#93C47D", "#94A6EC"];
+const PALETTE = ["#4DB6A4", "#E0B341", "#D08AB0", "#93C47D", "#94A6EC", "#E0875E"];
 const soft = (hex) => hex + "1F";
 
 const INITIAL_ROLES = [
-  { id: "designer", name: "디자이너", concerns: "사용자 흐름, 일관성, 인터랙션 의도", tag: PALETTE[2] },
-  { id: "dev", name: "개발자", concerns: "구현 난이도, 의존성, 변경 범위, 엣지 케이스", tag: PALETTE[0] },
-  { id: "pm", name: "PM", concerns: "일정 영향, UX 변화, 우선순위, 릴리즈 리스크", tag: PALETTE[1] },
-  { id: "qa", name: "QA", concerns: "테스트 케이스, 회귀 위험, 재현 경로", tag: PALETTE[3] },
-  { id: "marketer", name: "마케터", concerns: "사용자 가치, 메시징, 출시 타이밍", tag: PALETTE[4] },
+  { id: "designer", name: "디자이너", concerns: "사용자 흐름, 일관성, 인터랙션 의도", tag: "#D08AB0" },
+  { id: "frontend", name: "프론트엔드", concerns: "화면 구현, 레이아웃, 컴포넌트 영향, 반응형", tag: "#4DB6A4" },
+  { id: "backend", name: "백엔드", concerns: "데이터·API 영향 여부, 스키마, 연동 범위", tag: "#94A6EC" },
+  { id: "pm", name: "PM", concerns: "일정 영향, UX 변화, 우선순위, 릴리즈 리스크", tag: "#E0B341" },
+  { id: "qa", name: "QA", concerns: "테스트 케이스, 회귀 위험, 재현 경로", tag: "#93C47D" },
+  { id: "marketer", name: "마케터", concerns: "사용자 가치, 메시징, 출시 타이밍", tag: "#E0875E" },
 ];
 
 const FONTS = `@import url("https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css");`;
@@ -26,11 +27,16 @@ const DEMO = {
     { label: "일관성", detail: "다른 화면의 같은 패턴과 어긋나지 않는지 확인이 필요합니다. 예외가 생기면 규칙으로 정리하는 게 좋습니다." },
     { label: "인터랙션 의도", detail: "이 변화로 사용자가 받게 될 느낌과 기대가 원래 의도와 맞는지 점검합니다." },
   ],
-  dev: [
-    { label: "변경 범위", detail: "렌더링·레이아웃 수준의 변경인지, 로직이나 데이터 흐름까지 건드리는지에 따라 작업량이 크게 달라집니다." },
-    { label: "구현 난이도", detail: "기존 컴포넌트 구조로 흡수 가능한지, 아니면 마크업·상태 구조 변경이 필요한지 확인이 필요합니다." },
-    { label: "의존성", detail: "다른 화면이나 공통 컴포넌트와 엮여 있다면 영향 범위가 예상보다 넓어질 수 있습니다." },
-    { label: "엣지 케이스", detail: "작은 화면이나 예외 상태에서 깨지는 경우가 없는지 미리 점검하면 좋습니다." },
+  frontend: [
+    { label: "화면 구현", detail: "기존 컴포넌트로 흡수 가능한지, 아니면 마크업·스타일 구조 변경이 필요한지에 따라 작업량이 달라집니다." },
+    { label: "레이아웃", detail: "주변 요소의 배치나 정렬에 영향을 주는지, 고정/플로팅 처리 방식이 무엇인지 확인이 필요합니다." },
+    { label: "반응형", detail: "작은 화면·태블릿에서 새 위치가 콘텐츠와 겹치거나 스크롤 영역을 침범하지 않는지 점검해야 합니다." },
+    { label: "컴포넌트 영향", detail: "이 요소가 공통 컴포넌트라면 다른 화면에도 함께 반영되는지 살펴야 합니다." },
+  ],
+  backend: [
+    { label: "API 영향 여부", detail: "화면 표시 위치만 바뀌는 변경이라면 서버 응답·엔드포인트에는 영향이 없을 가능성이 높습니다. 먼저 이 점을 확인합니다." },
+    { label: "데이터", detail: "버튼 동작에 새 데이터나 상태 저장이 필요한지, 아니면 기존 데이터로 충분한지 구분이 필요합니다." },
+    { label: "연동 범위", detail: "동작이 외부 연동·이벤트 로깅과 엮여 있다면 그 경로에 변경이 필요한지 확인합니다." },
   ],
   pm: [
     { label: "일정 영향", detail: "이번 스프린트에 흡수 가능한 규모인지, 다른 작업의 우선순위를 밀어내는지 가늠이 필요합니다." },
@@ -52,12 +58,11 @@ const DEMO = {
 function delay(ms) { return new Promise((r) => setTimeout(r, ms)); }
 
 async function translate(content, subject, target) {
-  await delay(650 + Math.random() * 500); // 실제 변환처럼 보이도록 약간의 지연
+  await delay(650 + Math.random() * 500);
   const snippet = content.trim().length > 26 ? content.trim().slice(0, 26) + "…" : content.trim();
   const headline = `${subject.name}가 공유한 "${snippet}" — ${target.name} 관점 요약`;
   let points = DEMO[target.id];
   if (!points) {
-    // 사용자가 새로 추가한 직군: 관심사에서 동적으로 구성
     points = target.concerns.split(/[,，]/).map((s) => s.trim()).filter(Boolean).slice(0, 4)
       .map((l) => ({ label: l, detail: `${l} 관점에서 이 작업을 검토했을 때 가장 먼저 확인할 부분입니다.` }));
   }
@@ -128,6 +133,11 @@ export default function App() {
   function closePanel(id) { setPanels((p) => { const n = { ...p }; delete n[id]; return n; }); }
   async function regenerateAll() { for (const id of openIds) { const r = roles.find((x) => x.id === id); if (r) await runLens(r); } }
   function saveConcerns(id) { setRoles((rs) => rs.map((r) => (r.id === id ? { ...r, concerns: draft } : r))); setEditingId(null); }
+  function removeRole(id) {
+    setRoles((rs) => rs.filter((r) => r.id !== id));
+    setPanels((p) => { const n = { ...p }; delete n[id]; return n; });
+    setEditingId(null);
+  }
   function addRole() {
     if (!newName.trim()) return;
     const color = PALETTE[roles.length % PALETTE.length];
@@ -188,17 +198,19 @@ export default function App() {
         .btn-outline:hover { background:var(--muted); }
         .btn-ghost { background:transparent; color:var(--mfg); }
         .btn-ghost:hover { background:var(--muted); color:var(--fg); }
+        .btn-danger { background:transparent; border-color:#5A2A28; color:#E5705B; }
+        .btn-danger:hover { background:rgba(229,112,91,.12); }
         .btn-sm { height:32px; padding:0 12px; font-size:13px; }
         .btn-icon { width:30px; height:30px; padding:0; border-radius:8px; }
         .role-trigger { display:inline-flex; align-items:center; gap:7px; height:34px; padding:0 12px; border-radius:18px; font-size:13.5px; font-weight:500; cursor:pointer; color:var(--fg); border:1px solid var(--border); background:rgba(18,18,20,.6); backdrop-filter:blur(8px); transition:background .15s,border-color .15s; }
         .role-trigger:hover { background:var(--muted); }
-        .role-menu { position:absolute; z-index:40; top:calc(100% + 6px); left:0; min-width:170px; background:var(--popover); border:1px solid var(--border); border-radius:12px; padding:5px; box-shadow:0 16px 44px rgba(0,0,0,.6); animation:fadeIn .12s ease; }
+        .role-menu { position:absolute; z-index:40; top:calc(100% + 6px); right:0; min-width:170px; background:var(--popover); border:1px solid var(--border); border-radius:12px; padding:5px; box-shadow:0 16px 44px rgba(0,0,0,.6); animation:fadeIn .12s ease; }
         .role-item { display:flex; align-items:center; gap:9px; padding:8px 10px; border-radius:8px; font-size:13.5px; color:var(--mfg); cursor:pointer; transition:background .12s,color .12s; }
         .role-item:hover { background:var(--muted); color:var(--fg); }
         .role-item[data-active="true"] { color:var(--fg); font-weight:600; }
         .pill { display:flex; align-items:center; gap:10px; background:rgba(22,22,25,.82); backdrop-filter:blur(10px); border:1px solid #2c2c31; border-radius:26px; padding:8px 8px 8px 18px; box-shadow:0 10px 50px rgba(0,0,0,.5); transition:border-color .2s; }
         .pill:focus-within { border-color:#3d3d44; }
-        .lens-chip { display:flex; align-items:center; gap:10px; padding:9px 11px 9px 13px; border-radius:11px; border:1px solid var(--border); background:var(--card); min-width:140px; cursor:pointer; transition:border-color .15s,background .15s,opacity .15s,transform .1s; }
+        .lens-chip { display:flex; align-items:center; gap:10px; padding:9px 11px 9px 13px; border-radius:11px; border:1px solid var(--border); background:var(--card); min-width:148px; cursor:pointer; transition:border-color .15s,background .15s,opacity .15s,transform .1s; }
         .lens-chip:hover { border-color:#3a3a40; }
         .lens-chip:active { transform:translateY(.5px); }
         .lens-chip[data-disabled="true"] { opacity:.4; cursor:not-allowed; }
@@ -282,7 +294,7 @@ export default function App() {
                     <span style={{ width: 9, height: 9, borderRadius: 2, background: l.tag, flexShrink: 0 }} />
                     <div style={{ flex: 1, minWidth: 0 }}>
                       <div style={{ fontWeight: 600, fontSize: 14 }}>{l.name}</div>
-                      <div style={{ fontSize: 11, color: "var(--dim)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", maxWidth: 144 }}>{l.concerns}</div>
+                      <div style={{ fontSize: 11, color: "var(--dim)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", maxWidth: 152 }}>{l.concerns}</div>
                     </div>
                     {active ? (
                       <button className="btn btn-ghost btn-icon" style={{ width: 26, height: 26 }} title="닫기" onClick={(e) => { e.stopPropagation(); closePanel(l.id); }}><X size={14} /></button>
@@ -294,7 +306,12 @@ export default function App() {
                     <div className="card" style={{ position: "absolute", zIndex: 20, top: "calc(100% + 6px)", left: 0, width: 288, background: "var(--popover)", padding: 13, boxShadow: "0 16px 44px rgba(0,0,0,.6)" }}>
                       <div className="desc" style={{ marginBottom: 7 }}>이 렌즈의 관심사 · 한 번 정의하면 모든 주체가 재사용</div>
                       <textarea className="inp" value={draft} onChange={(e) => setDraft(e.target.value)} rows={3} style={{ resize: "vertical" }} />
-                      <button className="btn btn-default btn-sm" style={{ marginTop: 9, width: "100%" }} onClick={() => saveConcerns(l.id)}><Check size={14} /> 저장</button>
+                      <div style={{ display: "flex", gap: 6, marginTop: 9 }}>
+                        <button className="btn btn-default btn-sm" style={{ flex: 1 }} onClick={() => saveConcerns(l.id)}><Check size={14} /> 저장</button>
+                        {roles.length > 2 && (
+                          <button className="btn btn-danger btn-sm" title="이 직군 삭제" onClick={() => removeRole(l.id)}><Trash2 size={14} /></button>
+                        )}
+                      </div>
                     </div>
                   )}
                 </div>
@@ -317,7 +334,7 @@ export default function App() {
 
         {dirty && (
           <div className="card" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, padding: "12px 16px", marginBottom: 22, borderColor: "#E0B34155", background: soft("#E0B341") }}>
-            <span style={{ fontSize: 13.5, color: "#E0B341" }}>원본이 바뀌었어요. 열려 있는 렌즈를 한 번에 갱신합니다.</span>
+            <span style={{ fontSize: 13.5, color: "#E0B341" }}>원본이 바뀌었어요. 모든 직군 버전이 어긋나지 않게 한 번에 갱신합니다.</span>
             <button className="btn btn-default btn-sm" style={{ flex: "0 0 auto" }} onClick={regenerateAll}><RefreshCw size={14} /> 모두 갱신</button>
           </div>
         )}
